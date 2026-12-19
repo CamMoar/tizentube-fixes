@@ -1,7 +1,8 @@
 /* ---- TizenTube (fixes): Back out of YouTube returns to Home Screen ----------
    On YouTube's home with the left menu selected, Back would leave TizenTube.
    If the Home Screen module (gh/cammoar/homescreen) is added in TizenBrew,
-   switch to it instead, the way TizenBrew's own menu switches modules. */
+   switch to it instead, the way TizenBrew's own menu switches modules.
+   Waking the projector from standby with YouTube open does the same. */
 (function () {
   function atRoot() {
     var h = location.hash, guide = document.querySelector('ytlr-guide-response'), a = document.activeElement;
@@ -22,6 +23,14 @@
       }
     };
   }
+  /* standby freezes the page; a timer that fires minutes late means it just woke
+     (hidden pages are throttled to a minute, so allow well past that) */
+  var tick = Date.now();
+  setInterval(function () {
+    var now = Date.now(), gap = now - tick;
+    tick = now;
+    if (gap > 150000) home();
+  }, 10000);
   var held = false;
   window.addEventListener('keydown', function (e) {
     if ((e.keyCode === 10009 || e.keyCode === 27) && atRoot()) {
