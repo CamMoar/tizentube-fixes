@@ -1,3 +1,68 @@
+/* ---- TizenTube (fixes): Back out of YouTube returns to Home Screen ----------
+   On YouTube's home with the left menu selected, Back would leave TizenTube.
+   If the Home Screen module (gh/cammoar/homescreen) is added in TizenBrew,
+   switch to it instead, the way TizenBrew's own menu switches modules. */
+(function () {
+  function atRoot() {
+    var h = location.hash, guide = document.querySelector('ytlr-guide-response'), a = document.activeElement;
+    return (h === '' || h === '#' || h === '#/' || /c=default|FEwhat_to_watch/.test(h)) && guide && a && guide.contains(a);
+  }
+  function home(e) {
+    var ws, done = false;
+    try { ws = new WebSocket('ws://127.0.0.1:8081'); } catch (x) { return; }
+    ws.onopen = function () { ws.send(JSON.stringify({ type: 4, payload: true })); };
+    ws.onmessage = function (m) {
+      var msg = JSON.parse(m.data), mods = msg.payload || [];
+      if (msg.type !== 4 || done) return;
+      for (var i = 0; i < mods.length; i++) if (/(^|\/)homescreen$/i.test(String(mods[i].fullName))) {
+        done = true;
+        var mod = mods[i];
+        ws.send(JSON.stringify({ type: 5, payload: mod }));
+        return setTimeout(function () { location.href = mod.appPath; }, 200);
+      }
+    };
+  }
+  var held = false;
+  window.addEventListener('keydown', function (e) {
+    if ((e.keyCode === 10009 || e.keyCode === 27) && atRoot()) {
+      held = true; e.preventDefault(); e.stopImmediatePropagation(); home();
+    }
+  }, true);
+  window.addEventListener('keyup', function (e) {
+    if (held && (e.keyCode === 10009 || e.keyCode === 27)) { held = false; e.preventDefault(); e.stopImmediatePropagation(); }
+  }, true);
+})();
+/* ---- TizenTube (fixes): HQ thumbnail fallback -------------------------------
+   hq720 doesn't exist for old uploads: YouTube answers with a 120x90 grey
+   placeholder. Tiles draw thumbnails as background images, so scan for hq720
+   ones, test each URL once, and point the missing ones at hqdefault (every
+   video has it). */
+(function () {
+  var known = {}, queued = false;          /* url -> 'ok' | 'missing' | 'testing' */
+  function swap(el, url) { el.style.backgroundImage = el.style.backgroundImage.replace(url, url.replace('/hq720.jpg', '/hqdefault.jpg')); }
+  function scan() {
+    queued = false;
+    var els = document.querySelectorAll('[style*="hq720.jpg"]');
+    for (var i = 0; i < els.length; i++) (function (el) {
+      var m = /url\(["']?([^"')]*\/hq720\.jpg[^"')]*)/.exec(el.style.backgroundImage);
+      if (!m) return;
+      var url = m[1];
+      if (known[url] === 'missing') return swap(el, url);
+      if (known[url]) return;
+      known[url] = 'testing';
+      var probe = new Image();
+      probe.onload = function () { known[url] = probe.naturalWidth <= 120 ? 'missing' : 'ok'; if (known[url] === 'missing') queue(); };
+      probe.onerror = function () { known[url] = 'missing'; queue(); };
+      probe.src = url;
+    })(els[i]);
+  }
+  function queue() { if (!queued) { queued = true; setTimeout(scan, 1000); } }   /* at most once a second */
+  function start() {
+    new MutationObserver(queue).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['style'] });
+    queue();
+  }
+  if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
+})();
 /* ---- TizenTube (fixes): voice and keyboard search ---------------------------
    YouTube only shows its own mic on devices it can stream audio from, which
    TizenBrew can't. Instead: on the search screen, press Up from the top of the
