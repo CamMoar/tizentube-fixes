@@ -1,0 +1,25 @@
+{
+  "name": "tizentube-fixes",
+  "appName": "TizenTube (fixes)",
+  "version": "1.15.2-fixes.2",
+  "description": "TizenTube 1.15.2 with fixes: previews on every tile in a row (upstream #752), 16:9 HQ thumbnails, and voice/keyboard search through the Samsung keyboard.",
+  "packageType": "mods",
+  "websiteURL": "https://youtube.com/tv?additionalDataUrl=http%3A%2F%2Flocalhost%3A8085%2Fdial%2Fapps%2FYouTube",
+  "main": "dist/userScript.js",
+  "author": "Reis Can",
+  "serviceFile": "dist/service.js",
+  "keys": [
+    "MediaPlayPause",
+    "MediaPlay",
+    "MediaPause",
+    "MediaStop",
+    "MediaFastForward",
+    "MediaRewind",
+    "MediaTrackNext",
+    "MediaTrackPrevious"
+  ],
+  "repository": {
+    "url": "https://github.com/CamMoar/tizentube-fixes"
+  },
+  "license": "GPL-3.0-only"
+}
